@@ -4,7 +4,20 @@
 
 **[下载最新版 ZIP](https://github.com/chu-uu/BossDeliever/archive/refs/heads/main.zip)** · [插件源码](extension/) · [MIT 许可证](LICENSE)
 
-## 安装和启动
+## 如何启动插件控制台
+
+**已安装？点击浏览器右上角的「扩展」拼图图标 → 点击 BossDeliever 的名称或图标。** 第一次使用请先完成下方的安装步骤。
+
+| 浏览器 | 打开控制台 | 以后如何一键打开 |
+| --- | --- | --- |
+| Edge | 点击地址栏右侧的「扩展」，在列表中点击 BossDeliever | 在扩展菜单中为它选择「在工具栏中显示」，以后直接点击工具栏上的插件图标 |
+| Chrome | 点击地址栏右侧的拼图图标，在列表中点击 BossDeliever | 点击名称旁的图钉固定，以后直接点击工具栏上的插件图标 |
+
+浏览器会打开 **BossDeliever 控制台** 标签页。如果控制台已经打开，会直接切换到原来的标签页。看到右上角「扩展已连接」就可以开始设置。关闭标签页或重启浏览器后，重复上述操作即可，无需重新安装。
+
+> **找不到入口？** 在地址栏输入 Edge 的 `edge://extensions/` 或 Chrome 的 `chrome://extensions/`，确认 BossDeliever 已启用。也可以开启开发者模式，复制插件卡片上的 ID，将 `chrome-extension://你的插件ID/console.html` 中的「你的插件ID」替换为刚复制的完整 ID，再粘贴到浏览器地址栏按回车。不要直接双击文件夹中的 `console.html`，这样无法连接插件后台。
+
+## 首次安装
 
 1. 下载 ZIP 并解压到固定目录。打开解压后的文件夹，找到包含 `manifest.json` 的 **extension** 文件夹。加载后请保留该目录。
 2. 在浏览器地址栏输入 Edge 的 `edge://extensions/` 或 Chrome 的 `chrome://extensions/`。开启「开发者模式」，点击「加载解压缩的扩展」或「加载已解压的扩展程序」，选择上一步的 **extension**。不要选择 ZIP 或外层仓库目录。
