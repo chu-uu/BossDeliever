@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "BossDeliever",
+  "version": "2.0.0",
+  "icons": {
+    "128": "icon.png"
+  },
+  "description": "在浏览器中运行的 BOSS 直聘采集与投递工具（纯扩展版，数据保存在浏览器本地）。",
+  "action": {
+    "default_title": "打开 BossDeliever 控制台"
+  },
+  "permissions": [
+    "tabs",
+    "scripting",
+    "notifications",
+    "alarms",
+    "offscreen"
+  ],
+  "host_permissions": [
+    "https://*.zhipin.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.zhipin.com/*"
+      ],
+      "js": [
+        "graduation.js",
+        "boss.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
