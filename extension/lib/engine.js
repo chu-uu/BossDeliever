@@ -171,13 +171,13 @@
     });
   }
 
-  async function waitIfPaused() {
+  async function waitIfPaused(reason) {
     if (!pauseFlag) return !stopFlag;
     const prevPhase = status.phase;
     const prevTask = status.current_task;
     status.phase = "paused";
     status.paused = true;
-    await pushLog("warn", "任务已暂停，已采集的岗位已自动保存到数据库。");
+    await pushLog("warn", reason || "任务已暂停，已保存当前进度。");
     while (pauseFlag && !stopFlag) await sleep(300);
     if (stopFlag) return false;
     status.phase = prevPhase === "paused" ? "delivering" : prevPhase;
@@ -708,7 +708,8 @@
   }
 
   async function waitUntilElementPresent(tabId, selector, label, textContains, initialTimeoutSecs, firstContactUrl) {
-    const start = Date.now();
+    let start = Date.now();
+    let checkedAgain = false;
     let alerted = false;
     const prevPhase = status.phase;
     for (;;) {
@@ -745,8 +746,18 @@
         if (initialTimeoutSecs > 0) {
           const risk = await call("check_risk_challenge", { tab_id: tabId, check_header_login: true }, 6);
           if (risk.ok === true && risk.is_challenge !== true) {
-            await pushLog("warn", `等待【${label}】超时，未检测到登录或风控拦截，将核对本次操作结果。`);
-            return null;
+            if (stopFlag) return null;
+            if (checkedAgain) return {unconfirmed:true};
+            const msg = "等待【"+label+"】超时，已暂停。请查看 BOSS 页面并手动处理弹窗，再回控制台点「继续任务」复查。若额度已用完，请停止任务。";
+            checkedAgain = true;
+            pauseFlag = true;
+            status.current_task = msg;
+            await call("focus_tab", {tab_id:tabId}, 5);
+            await call("notify", {tab_id:tabId,title:"投递暂停，请检查 BOSS 页面",message:msg}, 5);
+            if (!(await waitIfPaused(msg))) return null;
+            status.current_task = "正在复查当前岗位的沟通结果";
+            start = Date.now();
+            continue;
           }
         }
         const recheck = await call("query_selector", { tab_id: tabId, selector, text_contains: textContains, action: "check" }, 8);
@@ -818,6 +829,7 @@
       10,
       null
     );
+    if (editor?.quota || editor?.unconfirmed) throw Object.assign(new Error(editor.quota ? "平台沟通额度已用完" : "复查仍未找到聊天输入框"),{haltBatch:true});
     if (!editor) throw new Error("点击继续沟通后未找到完整聊天页，未发送。");
     await pushLog("info", "已从首次弹窗进入完整聊天页，正在核对公司、岗位和聊天记录。");
   }
@@ -1029,6 +1041,13 @@
             const inputFound = await waitUntilElementPresent(
               tabId, chatInputSelector, "聊天输入框", "", 10, !reopen ? job.url : null
             );
+            if (inputFound?.unconfirmed) {
+              await S.setAside(platform,job.url,"review");
+              reviewCount++;
+              await refreshCountsFor(platform);
+              await pushLog("warn","复查后仍无法确认，当前岗位待核实，已停止本批，后续岗位保留待投。");
+              break;
+            }
             if (inputFound?.quota) {
               await S.setAside(platform,job.url,"review");
               reviewCount++;
@@ -1064,7 +1083,8 @@
                 deliveredOk = false;
               } else if (failure) {
                 const reason = failure.message || String(failure);
-                let keepGoing = !stopFlag;
+                let keepGoing = !stopFlag && !failure.haltBatch && skipOnError;
+                if (!keepGoing && !stopFlag) await pushLog("warn",reason+"。当前岗位待核实，已停止本批，后续岗位保留待投。");
                 if (keepGoing) {
                   const risk = await call("check_risk_challenge", { tab_id: tabId, check_header_login: true }, 6);
                   if (risk.is_challenge === true && !(await waitIfLoginOrRiskChallenge(tabId, platform, true))) {
